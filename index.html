@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uma Musume TT Planer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Layout: game-style Team Trials board. Five distance columns, three chibi slots each, roster below. Single light theme on purpose, like the game. */
+:root{
+  --page:#ecebf3;
+  --panel:#ffffff;
+  --panel-edge:#dedbea;
+  --ink:#3d3a4f;
+  --muted:#7a7690;
+  --green:#63c405;
+  --green-deep:#3f9600;
+  --arrow:#b8916a;
+  --ace-top:#ffa33a;
+  --ace-bottom:#f27100;
+  --focus:#6d4cff;
+  --danger:#d93a2b;
+  --font:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Arial Rounded MT Bold','Segoe UI',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font);font-weight:700;font-size:16px;line-height:1.35;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 36px;display:flex;flex-direction:column;gap:18px}
+
+/* Header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+h1{margin:0;font-weight:900;font-size:clamp(26px,4vw,34px);color:var(--green-deep);letter-spacing:.01em}
+.sub{color:var(--muted);font-size:14px}
+.ver{font-size:12px;font-weight:800;color:var(--muted);background:var(--panel);border:1px solid var(--panel-edge);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.total{font-weight:900;font-variant-numeric:tabular-nums;color:var(--green-deep)}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--green-deep);margin:0}
+.btn{background:var(--panel);border:2px solid var(--panel-edge);border-radius:999px;padding:7px 16px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 2px 0 var(--panel-edge)}
+.btn:hover{border-color:var(--green)}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--panel-edge)}
+.btn.warn{border-color:var(--danger);color:var(--danger)}
+.btn[hidden]{display:none}
+
+/* Board */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.column{background:var(--panel);border:1px solid var(--panel-edge);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(60,50,110,.06)}
+/* Game header: flat green with two lighter diagonal bands crossing on the right, giving three green tones */
+.game-head{position:relative;overflow:hidden;background:var(--green);color:#fff}
+.game-head::before,.game-head::after{content:"";position:absolute;top:0;bottom:0;right:-30px;width:70px;background:rgba(255,255,255,.1);pointer-events:none}
+.game-head::before{transform:skewX(42deg)}
+.game-head::after{transform:skewX(-42deg)}
+.game-head>*{position:relative;z-index:1}
+.column-head{margin:0;padding:5px 10px 6px;text-align:center;font-weight:800;font-size:clamp(17px,2.1vw,23px);letter-spacing:.02em}
+.column-head span{display:block}
+.slots{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 10px 14px}
+
+.arrow{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid var(--arrow);margin:2px 0 4px}
+.slot{position:relative;width:100%;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;padding:4px;cursor:pointer;min-width:0}
+.slot.filled{cursor:grab}
+.slot:hover{background:#f6f5fb}
+.slot.over{background:color-mix(in srgb,var(--green) 16%,#fff);box-shadow:0 0 0 3px var(--green)}
+.slot-name{max-width:100%;font-size:12px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-name.placeholder{color:var(--muted)}
+
+/* Chibi standing freely on the white column, as on the in-game team screen */
+.frame{position:relative;width:100%;aspect-ratio:1;border-radius:14px}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none;filter:drop-shadow(0 3px 3px rgba(60,40,90,.15))}
+.frame.empty{border:2px dashed #d6d3e3;background:#f8f7fc;display:grid;place-items:center}
+.plus{font-size:clamp(26px,3.4vw,40px);line-height:1;color:#b4b0c6;font-weight:800}
+.slot:hover .frame.empty{border-color:var(--green)}
+
+.ace{position:absolute;top:0;left:-2px;z-index:2;padding:1px 10px 2px;border-radius:999px;background:linear-gradient(180deg,var(--ace-top),var(--ace-bottom));color:#fff;font-size:13px;font-weight:900;font-style:italic;letter-spacing:.04em;box-shadow:0 2px 0 #b94f00;text-shadow:0 1px 0 rgba(120,40,0,.4)}
+.remove{position:absolute;top:2px;right:2px;z-index:2;width:26px;height:26px;border:2px solid #fff;border-radius:50%;background:#6f6a86;color:#fff;display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s}
+.slot:hover .remove,.remove:focus-visible{opacity:1}
+
+/* Roster */
+.roster{background:var(--panel);border:1px solid var(--panel-edge);border-radius:14px;overflow:hidden;box-shadow:0 2px 6px rgba(60,50,110,.06)}
+.roster-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:7px 14px}
+.roster-head h2{margin:0;font-weight:800;font-size:21px}
+.roster-head .count{margin-right:46px}
+.roster-head .count{font-size:13px;opacity:.95}
+.roster-body{padding:14px;display:flex;flex-direction:column;gap:12px}
+.search{min-width:0;width:240px;max-width:100%;background:#fff;border:2px solid var(--panel-edge);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+.search::placeholder{color:#a5a1b8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 2px;border:0;background:none;border-radius:12px;cursor:grab;min-width:0;text-align:center}
+.card:hover{background:#f6f5fb}
+.card .frame{max-width:96px}
+.card .name{width:100%;font-size:12px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.badge{background:var(--green-deep);color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.card.placed .frame{opacity:.6}
+.note{margin:0;color:var(--muted);font-size:13px}
+.empty-note{grid-column:1/-1;color:var(--muted);padding:6px 0}
+
+/* Picker */
+dialog{padding:0;border:0;border-radius:16px;background:var(--panel);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:min(86vh,780px);box-shadow:0 20px 60px rgba(20,10,50,.45);overflow:hidden}
+dialog::backdrop{background:rgba(25,20,45,.55)}
+.picker{display:flex;flex-direction:column;max-height:inherit}
+.picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px 8px 16px}
+.picker-head h3{margin:0;font-weight:800;font-size:20px}
+.picker-body{display:flex;flex-direction:column;gap:12px;padding:14px;min-height:0}
+.picker-body .search{width:100%}
+.picker-body .grid{overflow:auto;min-height:120px;padding:2px}
+.picker-foot{display:flex;justify-content:space-between;gap:10px;padding:0 14px 14px}
+.card.current{box-shadow:0 0 0 3px var(--green);background:#f3fbe9}
+.close{width:34px;height:34px;border:2px solid #fff;border-radius:50%;background:rgba(0,0,0,.18);color:#fff;display:grid;place-items:center;cursor:pointer}
+
+.foot{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:#3d3a4f;color:#fff;border-radius:999px;padding:9px 18px;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:20}
+.toast[hidden]{display:none}
+
+@media (max-width:700px){
+  .board{grid-template-columns:1fr}
+  .slots{flex-direction:row;align-items:flex-start;justify-content:center;padding:12px 8px}
+  .slot{flex:1 1 0;max-width:120px}
+  .arrow{transform:rotate(-90deg);align-self:center;margin:0 -2px 24px}
+  .remove{opacity:1}
+}
+@media (hover:none){.remove{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>TT Planner</h1>
+      <span class="sub">Uma Musume Team Trials</span>
+      <span class="ver" id="version">v2 · 02.12.2026</span>
+    </div>
+    <div class="tools">
+      <span class="total" id="total" aria-live="polite"></span>
+      <label class="check" for="showNames"><input type="checkbox" id="showNames" checked> Show names</label>
+      <button type="button" class="btn" id="clearAll">Clear team</button>
+    </div>
+  </header>
+
+  <section class="board" id="board" aria-label="Team"></section>
+
+  <section class="roster" aria-labelledby="rosterTitle">
+    <div class="roster-head game-head">
+      <h2 id="rosterTitle">Characters</h2>
+      <span class="count" id="rosterCount"></span>
+    </div>
+    <div class="roster-body">
+      <input type="search" class="search" id="rosterSearch" placeholder="Search characters" aria-label="Search characters">
+      <div class="grid" id="rosterGrid"></div>
+      <p class="note">Tap a slot to pick a character, or drag a character onto a slot. Drag one slot onto another to swap them.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span id="status"></span>
+    <span>Each character can only be in one slot.</span>
+  </footer>
+</div>
+
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="picker">
+    <div class="picker-head game-head">
+      <h3 id="pickerTitle"></h3>
+      <button type="button" class="close" id="pickerClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="picker-body">
+      <input type="search" class="search" id="pickerSearch" placeholder="Search characters" aria-label="Search characters">
+      <div class="grid" id="pickerGrid"></div>
+    </div>
+    <div class="picker-foot">
+      <button type="button" class="btn warn" id="pickerClear">Empty this slot</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+
+var DISTANCES=[{id:'sprint',name:'Sprint'},{id:'mile',name:'Mile'},{id:'medium',name:'Medium'},{id:'long',name:'Long'},{id:'dirt',name:'Dirt'}];
+var SLOTS_PER_DISTANCE=3;
+var SLOT_KEYS=[];
+DISTANCES.forEach(function(distance){for(var slotIndex=0;slotIndex<SLOTS_PER_DISTANCE;slotIndex++)SLOT_KEYS.push(distance.id+'-'+slotIndex);});
+var MANIFEST_URL='characters/manifest.json';
+var CHARACTER_FOLDER='characters/';
+var LOCAL_STORAGE_KEY='tt-planner-v2';
+var TOAST_DURATION_MS=4000;
+var CONFIRM_DURATION_MS=4000;
+var DATA_TIMEOUT_MS=10000;
+
+var ICON_CLOSE='<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
+
+function select(selector){return document.querySelector(selector);}
+function escapeHtml(text){return String(text).replace(/[&<>"']/g,function(character){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character];});}
+
+/* State */
+var characters=new Map();      // id -> {id,name,file}
+var sortedCharacters=[];
+var team={slots:{},showNames:true};
+var storageMode='loading';     // loading | account | browser
+var planReference=null;
+var isSaving=false, hasUnsavedChange=false;
+var rosterQuery='', pickerQuery='', pickerSlotKey=null;
+var isConfirmingClear=false, clearConfirmTimer=null;
+
+function characterInSlot(slotKey){var characterId=team.slots[slotKey];return characterId?(characters.get(characterId)||null):null;}
+function imageUrl(character){return CHARACTER_FOLDER+encodeURIComponent(character.file);}
+function distanceOf(slotKey){var distanceId=slotKey.split('-')[0];return DISTANCES.filter(function(distance){return distance.id===distanceId;})[0];}
+function slotLabel(slotKey){return distanceOf(slotKey).name+' '+(Number(slotKey.split('-')[1])+1);}
+function placementMap(){
+  var placements=new Map();
+  SLOT_KEYS.forEach(function(slotKey){var characterId=team.slots[slotKey];if(characterId&&characters.has(characterId))placements.set(characterId,slotKey);});
+  return placements;
+}
+function matchesQuery(character,query){var cleaned=query.trim().toLowerCase();return !cleaned||character.name.toLowerCase().indexOf(cleaned)>=0;}
+
+/* Messages */
+var toastTimer=null;
+function showToast(message){
+  var toast=select('#toast');toast.textContent=message;toast.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){toast.hidden=true;},TOAST_DURATION_MS);
+}
+function updateStatus(){
+  var status=select('#status');
+  if(storageMode==='loading')status.textContent='Loading your team …';
+  else if(storageMode==='account')status.textContent=isSaving||hasUnsavedChange?'Saving …':'Your team is saved to your account.';
+  else status.textContent='Your team is saved in this browser.';
+}
+
+/* Saving */
+function cleanSlots(){
+  var slots={};
+  SLOT_KEYS.forEach(function(slotKey){if(team.slots[slotKey])slots[slotKey]=team.slots[slotKey];});
+  return slots;
+}
+function readBrowserTeam(){
+  try{var saved=JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY)||'null');return saved&&typeof saved==='object'?saved:null;}
+  catch(error){return null;}
+}
+function writeBrowserTeam(){
+  try{localStorage.setItem(LOCAL_STORAGE_KEY,JSON.stringify({slots:cleanSlots(),showNames:team.showNames}));}
+  catch(error){/* Storage can be blocked, the page still works for this visit */}
+}
+function switchToBrowserStorage(){
+  storageMode='browser';planReference=null;
+  writeBrowserTeam();updateStatus();
+}
+function saveTeam(){
+  if(storageMode!=='account'){writeBrowserTeam();updateStatus();return;}
+  if(isSaving){hasUnsavedChange=true;updateStatus();return;}
+  isSaving=true;updateStatus();
+  (async function(){
+    try{
+      do{
+        hasUnsavedChange=false;
+        await planReference.set({slots:cleanSlots(),showNames:team.showNames,updatedAt:Date.now()});
+      }while(hasUnsavedChange);
+    }catch(error){
+      switchToBrowserStorage();
+    }finally{isSaving=false;updateStatus();}
+  })();
+}
+
+/* Team changes */
+function placeCharacter(slotKey,characterId){
+  if(!characters.has(characterId))return;
+  var previousSlotKey=placementMap().get(characterId);
+  var displacedId=team.slots[slotKey]||null;
+  if(previousSlotKey&&previousSlotKey!==slotKey){
+    if(displacedId)team.slots[previousSlotKey]=displacedId;else delete team.slots[previousSlotKey];
+  }
+  team.slots[slotKey]=characterId;
+  saveTeam();render();
+}
+function emptySlot(slotKey){delete team.slots[slotKey];saveTeam();render();}
+function swapSlots(firstKey,secondKey){
+  if(firstKey===secondKey)return;
+  var firstId=team.slots[firstKey]||null,secondId=team.slots[secondKey]||null;
+  if(secondId)team.slots[firstKey]=secondId;else delete team.slots[firstKey];
+  if(firstId)team.slots[secondKey]=firstId;else delete team.slots[secondKey];
+  saveTeam();render();
+}
+
+/* Rendering */
+function frameHtml(character){
+  if(!character)return '<div class="frame empty"><span class="plus" aria-hidden="true">+</span></div>';
+  return '<div class="frame"><img src="'+escapeHtml(imageUrl(character))+'" alt="" draggable="false" loading="lazy"></div>';
+}
+function slotHtml(slotKey,slotIndex){
+  var character=characterInSlot(slotKey);
+  var label=slotLabel(slotKey)+(character?', '+character.name+'. Change':', empty. Pick a character');
+  var nameLine=team.showNames
+    ?'<span class="slot-name'+(character?'':' placeholder')+'">'+(character?escapeHtml(character.name):'Empty')+'</span>'
+    :'';
+  return '<div class="slot'+(character?' filled':'')+'" data-slot="'+slotKey+'" role="button" tabindex="0" aria-label="'+escapeHtml(label)+'"'+(character?' draggable="true"':'')+'>'
+    +(slotIndex===0?'<span class="ace" aria-hidden="true">ACE</span>':'')
+    +frameHtml(character)+nameLine
+    +(character?'<button type="button" class="remove" data-remove="'+slotKey+'" aria-label="'+escapeHtml('Remove '+character.name+' from '+slotLabel(slotKey))+'">'+ICON_CLOSE+'</button>':'')
+    +'</div>';
+}
+function renderBoard(){
+  var filledCount=0;
+  select('#board').innerHTML=DISTANCES.map(function(distance){
+    var parts=[];
+    for(var slotIndex=0;slotIndex<SLOTS_PER_DISTANCE;slotIndex++){
+      var slotKey=distance.id+'-'+slotIndex;
+      if(characterInSlot(slotKey))filledCount++;
+      if(slotIndex>0)parts.push('<span class="arrow" aria-hidden="true"></span>');
+      parts.push(slotHtml(slotKey,slotIndex));
+    }
+    return '<section class="column" aria-label="'+distance.name+'"><h2 class="column-head game-head"><span>'+distance.name+'</span></h2><div class="slots">'+parts.join('')+'</div></section>';
+  }).join('');
+  select('#total').textContent=filledCount+' / '+SLOT_KEYS.length+' slots filled';
+}
+function cardHtml(character,placedSlotKey,extraAttributes,extraClass){
+  return '<button type="button" class="card'+(placedSlotKey?' placed':'')+(extraClass||'')+'" '+extraAttributes+'>'
+    +frameHtml(character)
+    +'<span class="name">'+escapeHtml(character.name)+'</span>'
+    +(placedSlotKey?'<span class="badge">'+escapeHtml(slotLabel(placedSlotKey))+'</span>':'')
+    +'</button>';
+}
+function renderRoster(){
+  var placements=placementMap();
+  select('#rosterCount').textContent=characters.size===1?'1 character':characters.size+' characters';
+  var grid=select('#rosterGrid');
+  if(storageMode==='loading'&&!characters.size){grid.innerHTML='<p class="empty-note">Loading …</p>';return;}
+  var visible=sortedCharacters.filter(function(character){return matchesQuery(character,rosterQuery);});
+  if(!visible.length){grid.innerHTML='<p class="empty-note">'+(characters.size?'No character matches your search.':'No characters found.')+'</p>';return;}
+  grid.innerHTML=visible.map(function(character){
+    return cardHtml(character,placements.get(character.id),'data-character="'+escapeHtml(character.id)+'" draggable="true" aria-label="'+escapeHtml(character.name+'. Drag onto a slot')+'"','');
+  }).join('');
+}
+function renderPicker(){
+  if(!pickerSlotKey)return;
+  select('#pickerTitle').textContent=distanceOf(pickerSlotKey).name+', slot '+(Number(pickerSlotKey.split('-')[1])+1);
+  var placements=placementMap();
+  var currentId=team.slots[pickerSlotKey];
+  var visible=sortedCharacters.filter(function(character){return matchesQuery(character,pickerQuery);});
+  select('#pickerGrid').innerHTML=visible.length
+    ?visible.map(function(character){
+        return cardHtml(character,placements.get(character.id),'data-pick="'+escapeHtml(character.id)+'"',character.id===currentId?' current':'');
+      }).join('')
+    :'<p class="empty-note">No character matches your search.</p>';
+  select('#pickerClear').hidden=!characterInSlot(pickerSlotKey);
+}
+function render(){
+  select('#showNames').checked=team.showNames;
+  renderBoard();renderRoster();renderPicker();updateStatus();
+}
+
+/* Picker dialog */
+var pickerDialog=select('#picker');
+function openPicker(slotKey){
+  pickerSlotKey=slotKey;pickerQuery='';select('#pickerSearch').value='';
+  renderPicker();
+  if(!pickerDialog.open)pickerDialog.showModal();
+  if(window.matchMedia&&matchMedia('(pointer:fine)').matches)select('#pickerSearch').focus();
+}
+function closePicker(){if(pickerDialog.open)pickerDialog.close();pickerSlotKey=null;}
+pickerDialog.addEventListener('click',function(event){if(event.target===pickerDialog)closePicker();});
+pickerDialog.addEventListener('close',function(){pickerSlotKey=null;});
+select('#pickerClose').addEventListener('click',closePicker);
+select('#pickerClear').addEventListener('click',function(){var slotKey=pickerSlotKey;closePicker();if(slotKey)emptySlot(slotKey);});
+select('#pickerSearch').addEventListener('input',function(event){pickerQuery=event.target.value;renderPicker();});
+
+/* Inputs */
+select('#rosterSearch').addEventListener('input',function(event){rosterQuery=event.target.value;renderRoster();});
+select('#showNames').addEventListener('change',function(event){team.showNames=event.target.checked;saveTeam();render();});
+function resetClearButton(){
+  isConfirmingClear=false;var button=select('#clearAll');button.textContent='Clear team';button.classList.remove('warn');
+}
+select('#clearAll').addEventListener('click',function(){
+  var button=select('#clearAll');
+  if(!isConfirmingClear){
+    isConfirmingClear=true;button.textContent='Really clear all?';button.classList.add('warn');
+    clearTimeout(clearConfirmTimer);clearConfirmTimer=setTimeout(resetClearButton,CONFIRM_DURATION_MS);
+    return;
+  }
+  clearTimeout(clearConfirmTimer);resetClearButton();
+  team.slots={};saveTeam();render();
+});
+
+document.addEventListener('click',function(event){
+  var target=event.target;
+  var removeButton=target.closest('[data-remove]');
+  if(removeButton){event.stopPropagation();emptySlot(removeButton.getAttribute('data-remove'));return;}
+  var pickButton=target.closest('[data-pick]');
+  if(pickButton){var slotKey=pickerSlotKey;closePicker();if(slotKey)placeCharacter(slotKey,pickButton.getAttribute('data-pick'));return;}
+  var slot=target.closest('.slot[data-slot]');
+  if(slot){openPicker(slot.getAttribute('data-slot'));}
+});
+document.addEventListener('keydown',function(event){
+  if((event.key==='Enter'||event.key===' ')&&event.target.classList&&event.target.classList.contains('slot')){
+    event.preventDefault();openPicker(event.target.getAttribute('data-slot'));
+  }
+});
+
+/* Drag and drop */
+function hasDragType(event,type){var types=event.dataTransfer&&event.dataTransfer.types;return !!types&&Array.prototype.indexOf.call(types,type)>=0;}
+function clearDropHighlight(){document.querySelectorAll('.slot.over').forEach(function(slot){slot.classList.remove('over');});}
+document.addEventListener('dragstart',function(event){
+  var card=event.target.closest&&event.target.closest('.card[data-character]');
+  var slot=event.target.closest&&event.target.closest('.slot.filled');
+  if(card){event.dataTransfer.setData('text/x-character',card.getAttribute('data-character'));event.dataTransfer.effectAllowed='copyMove';}
+  else if(slot){event.dataTransfer.setData('text/x-slot',slot.getAttribute('data-slot'));event.dataTransfer.effectAllowed='move';}
+});
+document.addEventListener('dragend',clearDropHighlight);
+document.addEventListener('dragover',function(event){
+  var slot=event.target.closest&&event.target.closest('.slot');
+  if(slot&&(hasDragType(event,'text/x-character')||hasDragType(event,'text/x-slot'))){
+    event.preventDefault();clearDropHighlight();slot.classList.add('over');
+  }
+});
+document.addEventListener('dragleave',function(event){
+  var slot=event.target.closest&&event.target.closest('.slot');
+  if(slot&&!slot.contains(event.relatedTarget))slot.classList.remove('over');
+});
+document.addEventListener('drop',function(event){
+  clearDropHighlight();
+  var slot=event.target.closest&&event.target.closest('.slot');
+  if(!slot)return;
+  var slotKey=slot.getAttribute('data-slot');
+  var characterId=event.dataTransfer.getData('text/x-character');
+  var sourceSlotKey=event.dataTransfer.getData('text/x-slot');
+  if(characterId){event.preventDefault();placeCharacter(slotKey,characterId);}
+  else if(sourceSlotKey){event.preventDefault();swapSlots(sourceSlotKey,slotKey);}
+});
+
+/* Start */
+function applySavedTeam(saved){
+  team.slots=saved&&saved.slots&&typeof saved.slots==='object'?Object.assign({},saved.slots):{};
+  team.showNames=saved&&'showNames' in saved?!!saved.showNames:true;
+}
+async function loadCharacters(){
+  try{
+    var response=await fetch(MANIFEST_URL,{cache:'no-cache'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    var roster=await response.json();
+    characters=new Map();
+    roster.forEach(function(entry){
+      if(entry&&typeof entry.id==='string'&&typeof entry.file==='string')characters.set(entry.id,{id:entry.id,name:String(entry.name||entry.id),file:entry.file});
+    });
+    sortedCharacters=Array.from(characters.values()).sort(function(first,second){return first.name.localeCompare(second.name,'en',{sensitivity:'base',numeric:true});});
+  }catch(error){
+    showToast('The character list could not be loaded. Please reload the page.');
+  }
+}
+async function connectAccountStorage(){
+  if(!window.claude||typeof window.claude.use!=='function')return false;
+  var database=null,userId=null;
+  try{
+    var capabilities=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    database=capabilities[0];
+    if(capabilities[1])userId=await capabilities[1].id();
+  }catch(error){return false;}
+  if(!database||!userId)return false;
+  planReference=database.doc('data/users/'+userId+'/plan');
+  storageMode='account';
+  var hasLoaded=false;
+  var timeout=setTimeout(function(){if(!hasLoaded)showToast('Your saved team cannot be reached yet. It appears once the connection works.');},DATA_TIMEOUT_MS);
+  planReference.onSnapshot(function(snapshot){
+    if(!snapshot.metadata.fromCache){hasLoaded=true;clearTimeout(timeout);}
+    if(isSaving||hasUnsavedChange)return;
+    if(snapshot.exists)applySavedTeam(snapshot.data());
+    render();
+  },function(){clearTimeout(timeout);switchToBrowserStorage();render();});
+  return true;
+}
+async function start(){
+  applySavedTeam(readBrowserTeam());
+  render();
+  await loadCharacters();
+  storageMode='browser';
+  render();
+  await connectAccountStorage();
+  render();
+}
+start();
+})();
+</script>
+</body>
+</html>
